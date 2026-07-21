@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🏆 Perlumbaan Hasil Tambah</title>
+    <style>
+        /* ==========================================================================
+           1. ASAS & GAYA VISUAL (3D Kartun, Warna Ceria & Rounded)
+           ========================================================================== */
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            font-family: 'Fredoka', 'Comic Sans MS', 'Chalkboard SE', cursive, sans-serif;
+        }
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: linear-gradient(to bottom, #70e1ff, #a1c4fd);
+        }
+
+        #game-container {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* ==========================================================================
+           2. ANTARAMUKA PENGGUNA (UI Top & Action Buttons)
+           ========================================================================== */
+        .ui-header {
+            position: absolute;
+            top: 15px;
+            left: 20px;
+            right: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 10;
+            pointer-events: none;
+        }
+
+        .stats-panel {
+            display: flex;
+            gap: 12px;
+            pointer-events: auto;
+        }
+
+        .stat-badge {
+            background: rgba(255, 255, 255, 0.9);
+            border: 4px solid #FFF;
+            border-radius: 25px;
+            padding: 8px 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 22px;
+            font-weight: bold;
+            color: #333;
+            box-shadow: 0 8px 0 rgba(0,0,0,0.15), inset 0 3px 0 rgba(255,255,255,0.8);
+        }
+
+        .controls-panel {
+            display: flex;
+            gap: 10px;
+            pointer-events: auto;
+        }
+
+        .btn-round {
+            width: 55px;
+            height: 55px;
+            border-radius: 50%;
+            border: 4px solid #FFF;
+            background: #FF9F43;
+            color: white;
+            font-size: 24px;
+            cursor: pointer;
+            box-shadow: 0 6px 0 #E67E22, 0 10px 10px rgba(0,0,0,0.1);
+            transition: transform 0.1s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .btn-round:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 #E67E22;
+        }
+
+        /* ==========================================================================
+           3. MODAL SOALAN MATEMATIK (Mesra Prasekolah)
+           ========================================================================== */
+        .math-modal {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0);
+            background: #FFF;
+            border: 8px solid #48DBFB;
+            border-radius: 35px;
+            padding: 25px 35px;
+            width: 90%;
+            max-width: 650px;
+            text-align: center;
+            box-shadow: 0 20px 0 #0ABDE3, 0 30px 40px rgba(0,0,0,0.3);
+            z-index: 20;
+            transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .math-modal.active {
+            transform: translate(-50%, -50%) scale(1);
+        }
+
+        .question-text {
+            font-size: 55px;
+            font-weight: 900;
+            color: #2E86DE;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 0px #EE5253;
+        }
+
+        /* Visual Objek (Epel / Oren) untuk Pembelajaran */
+        .visual-container {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+            margin: 15px 0 25px 0;
+            background: #F0F9FF;
+            padding: 15px;
+            border-radius: 20px;
+            width: 100%;
+            flex-wrap: wrap;
+        }
+
+        .visual-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+            max-width: 200px;
+            justify-content: center;
+        }
+
+        .visual-item {
+            font-size: 30px;
+            animation: bounce 1.5s infinite alternate;
+        }
+
+        .options-container {
+            display: flex;
+            gap: 20px;
+            width: 100%;
+            justify-content: center;
+        }
+
+        .btn-option {
+            flex: 1;
+            background: #FECA57;
+            border: 5px solid #FFF;
+            border-radius: 25px;
+            padding: 15px 0;
+            font-size: 40px;
+            font-weight: bold;
+            color: #222F3E;
+            cursor: pointer;
+            box-shadow: 0 8px 0 #FF9F43;
+            transition: all 0.1s;
+        }
+
+        .btn-option:active {
+            transform: translateY(6px);
+            box-shadow: 0 2px 0 #FF9F43;
+        }
+
+        .feedback-text {
+            height: 35px;
+            font-size: 24px;
+            font-weight: bold;
+            margin-top: 10px;
+            color: #EE5253;
+        }
+
+        /* ==========================================================================
+           4. SKRIN PILIHAN WATAK & KEPUTUSAN (Overlays)
+           ========================================================================== */
+        .overlay-screen {
+            position: absolute;
+            inset: 0;
+            background: rgba(41, 128, 185, 0.85);
+            backdrop-filter: blur(5px);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 30;
+            color: white;
+            text-align: center;
+        }
+
+        .title-text {
+            font-size: 48px;
+            font-weight: bold;
+            margin-bottom: 20px;
+            text-shadow: 4px 4px 0px #10AC84;
+            color: #FF9F43;
+        }
+
+        .character-select-box {
+            display: flex;
+            gap: 30px;
+            margin-top: 20px;
+        }
+
+        .char-card {
+            background: white;
+            border: 6px solid #10AC84;
+            border-radius: 30px;
+            padding: 20px;
+            cursor: pointer;
+            box-shadow: 0 10px 0 #1DD1A1;
+            transition: transform 0.2s;
+            width: 160px;
+        }
+
+        .char-card:hover {
+            transform: scale(1.08);
+        }
+
+        .char-avatar {
+            font-size: 80px;
+        }
+
+        .btn-main {
+            background: #1DD1A1;
+            color: white;
+            border: 5px solid #FFF;
+            padding: 15px 40px;
+            font-size: 28px;
+            font-weight: bold;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 8px 0 #10AC84;
+            margin-top: 20px;
+        }
+
+        .btn-main:active {
+            transform: translateY(4px);
+            box-shadow: 0 4px 0 #10AC84;
+        }
+
+        /* Animasi CSS Keyframes */
+        @keyframes bounce {
+            0% { transform: translateY(0); }
+            100% { transform: translateY(-8px); }
+        }
+
+        .badge-icon {
+            font-size: 50px;
+            margin: 10px;
+            display: inline-block;
+            animation: bounce 1s infinite alternate;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="game-container">
+        <!-- Canvas Utama Permainan -->
+        <canvas id="gameCanvas"></canvas>
+
+        <!-- UI Header Atas -->
+        <div class="ui-header">
+            <div class="stats-panel">
+                <div class="stat-badge">⭐ <span id="star-count">0</span></div>
+                <div class="stat-badge">🪙 <span id="coin-count">0</span></div>
+                <div class="stat-badge">🚩 Tahap <span id="level-num">1</span>/30</div>
+            </div>
+            <div class="controls-panel">
+                <button class="btn-round" onclick="toggleAudio()">🔊</button>
+                <button class="btn-round" onclick="showMenu()">🏠</button>
+                <button class="btn-round" onclick="restartLevel()">🔄</button>
+            </div>
+        </div>
+
+        <!-- Modal Soalan Matematik -->
+        <div class="math-modal" id="mathModal">
+            <div class="question-text" id="questionText">8 + 6 = ?</div>
+            
+            <div class="visual-container">
+                <div class="visual-group" id="visualA"></div>
+                <div style="font-size:35px; font-weight:bold; color:#FF9F43;">+</div>
+                <div class="visual-group" id="visualB"></div>
+            </div>
+
+            <div class="options-container">
+                <button class="btn-option" onclick="checkAnswer(0)" id="opt0">12</button>
+                <button class="btn-option" onclick="checkAnswer(1)" id="opt1">14</button>
+                <button class="btn-option" onclick="checkAnswer(2)" id="opt2">16</button>
+            </div>
+            <div class="feedback-text" id="feedbackText"></div>
+        </div>
+
+        <!-- Skrin Pilihan Watak / Permulaan -->
+        <div class="overlay-screen" id="startScreen">
+            <div class="title-text">🏆 PERLUMBAAN HASIL TAMBAH</div>
+            <p style="font-size: 22px;">Pilih watak anda untuk mula berlabuh!</p>
+            <div class="character-select-box">
+                <div class="char-card" onclick="selectCharacter('boy')">
+                    <div class="char-avatar">👦</div>
+                    <h3 style="color:#333; margin:10px 0 0 0;">Lelaki</h3>
+                </div>
+                <div class="char-card" onclick="selectCharacter('girl')">
+                    <div class="char-avatar">👧</div>
+                    <h3 style="color:#333; margin:10px 0 0 0;">Perempuan</h3>
+                </div>
+            </div>
+        </div>
+
+        <!-- Skrin Keputusan Kemenangan -->
+        <div class="overlay-screen" id="winScreen" style="display: none;">
+            <div class="title-text">🎉 TAHNIAH! TAHAP SELESAI! 🎉</div>
+            <div id="badgeDisplay"></div>
+            <p style="font-size: 28px;" id="winSummary"></p>
+            <button class="btn-main" onclick="nextLevel()">TAHAP SETERUSNYA ➡️</button>
+        </div>
+    </div>
+
+    <script>
+        /* ==========================================================================
+           5. ENJIN UTAMA PERMAINAN & LOGIK (JavaScript / Canvas API)
+           ========================================================================== */
+
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // Tetapkan Saiz Canvas Resposif
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        // Keadaan Permainan (Game State)
+        let gameState = {
+            currentLevel: 1,
+            stars: 0,
+            coins: 0,
+            character: 'boy', // 'boy' atau 'girl'
+            isRunning: false,
+            atDoor: false,
+            distance: 0,
+            correctAnswersInLevel: 0,
+            audioEnabled: true
+        };
+
+        // Data Soalan
+        let currentQuestion = { a: 0, b: 0, ans: 0, options: [] };
+
+        // Objek Entiti Permainan
+        let player = {
+            x: 100,
+            y: 0,
+            width: 70,
+            height: 90,
+            frame: 0,
+            state: 'running', // running, jumping, dancing
+            vy: 0,
+            isGrounded: true
+        };
+
+        let cameraX = 0;
+        let particles = [];
+        let clouds = [];
+        let decorativeItems = [];
+
+        // Penjanaan Objek Latar Belakang (Awan & Hiasan)
+        function initEnvironment() {
+            clouds = [];
+            for(let i=0; i<15; i++) {
+                clouds.push({
+                    x: Math.random() * 3000,
+                    y: Math.random() * (canvas.height / 2),
+                    size: 40 + Math.random() * 60,
+                    speed: 0.2 + Math.random() * 0.3
+                });
+            }
+
+            decorativeItems = [];
+            const items = ['🍬', '🍭', '🎈', '⭐'];
+            for(let i=0; i<20; i++) {
+                decorativeItems.push({
+                    x: 400 + i * 250,
+                    y: canvas.height - 180 - Math.random() * 100,
+                    type: items[Math.floor(Math.random() * items.length)]
+                });
+            }
+        }
+
+        /* ==========================================================================
+           6. SINTESIS SUARA & AUDIO (Web Speech API)
+           ========================================================================== */
+        function speakText(text) {
+            if (!gameState.audioEnabled) return;
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel(); // Hentikan sebutan terdahulu
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.lang = 'ms-MY'; // Bahasa Melayu
+                utterance.rate = 0.9;
+                utterance.pitch = 1.1;
+                window.speechSynthesis.speak(utterance);
+            }
+        }
+
+        function toggleAudio() {
+            gameState.audioEnabled = !gameState.audioEnabled;
+            alert(gameState.audioEnabled ? "Audio Diaktifkan 🔊" : "Audio Dimatikan 🔇");
+        }
+
+        /* ==========================================================================
+           7. KAWALAN PILIHAN WATAK & TAHAP
+           ========================================================================== */
+        function selectCharacter(gender) {
+            gameState.character = gender;
+            document.getElementById('startScreen').style.display = 'none';
+            speakText("Jom kita belajar!");
+            startLevel();
+        }
+
+        function startLevel() {
+            gameState.isRunning = true;
+            gameState.atDoor = false;
+            gameState.distance = 0;
+            gameState.correctAnswersInLevel = 0;
+            player.x = 100;
+            player.state = 'running';
+            initEnvironment();
+            updateUI();
+            gameLoop();
+        }
+
+        function updateUI() {
+            document.getElementById('star-count').innerText = gameState.stars;
+            document.getElementById('coin-count').innerText = gameState.coins;
+            document.getElementById('level-num').innerText = gameState.currentLevel;
+        }
+
+        /* ==========================================================================
+           8. PENJANAAN SOALAN MATEMATIK BERIKUTAN TAHAP
+           ========================================================================== */
+        function generateQuestion() {
+            let maxNum = 5;
+            if (gameState.currentLevel > 10) maxNum = 10;
+            if (gameState.currentLevel > 20) maxNum = 18;
+
+            let a = Math.floor(Math.random() * (maxNum - 1)) + 1;
+            let maxB = maxNum - a;
+            let b = Math.floor(Math.random() * (maxB + 1));
+            let ans = a + b;
+
+            // Pilihan Jawapan Rawak
+            let options = [ans];
+            while (options.length < 3) {
+                let wrongOpt = ans + (Math.random() < 0.5 ? 1 : -1) * (Math.floor(Math.random() * 3) + 1);
+                if (wrongOpt >= 0 && !options.includes(wrongOpt)) {
+                    options.push(wrongOpt);
+                }
+            }
+            options.sort(() => Math.random() - 0.5);
+
+            currentQuestion = { a, b, ans, options };
+
+            // Bina UI Soalan
+            document.getElementById('questionText').innerText = `${a} + ${b} = ?`;
+            
+            // Visual Objek
+            const visualA = document.getElementById('visualA');
+            const visualB = document.getElementById('visualB');
+            visualA.innerHTML = '';
+            visualB.innerHTML = '';
+
+            for(let i=0; i<a; i++) visualA.innerHTML += `<span class="visual-item">🍎</span>`;
+            for(let i=0; i<b; i++) visualB.innerHTML += `<span class="visual-item">🍊</span>`;
+
+            // Butang Pilihan
+            for(let i=0; i<3; i++) {
+                document.getElementById(`opt${i}`).innerText = options[i];
+            }
+
+            document.getElementById('feedbackText').innerText = '';
+            document.getElementById('mathModal').classList.add('active');
+
+            speakText(`Pilih jawapan yang betul. Berapakah ${a} tambah ${b}?`);
+        }
+
+        function checkAnswer(index) {
+            const selected = currentQuestion.options[index];
+            if (selected === currentQuestion.ans) {
+                // Jawapan Betul
+                gameState.stars += 1;
+                gameState.coins += 10;
+                gameState.correctAnswersInLevel += 1;
+                updateUI();
+
+                createParticles(canvas.width/2, canvas.height/2, 30);
+                speakText("Hebat! Jawapan anda betul.");
+
+                document.getElementById('mathModal').classList.remove('active');
+                
+                // Melompat Keriangan & Teruskan Larian
+                player.state = 'jumping';
+                player.vy = -12;
+                setTimeout(() => {
+                    gameState.atDoor = false;
+                    player.state = 'running';
+                }, 1000);
+
+            } else {
+                // Jawapan Salah
+                document.getElementById('feedbackText').innerText = "❌ Cuba Lagi!";
+                speakText("Cuba lagi!");
+            }
+        }
+
+        /* ==========================================================================
+           9. SISTEM PARTIKEL & ANIMAIS BINTANG/KONFETI
+           ========================================================================== */
+        function createParticles(x, y, count) {
+            const colors = ['#FFD700', '#FF4500', '#00FF7F', '#1E90FF', '#FF69B4'];
+            for(let i=0; i<count; i++) {
+                particles.push({
+                    x: x,
+                    y: y,
+                    vx: (Math.random() - 0.5) * 12,
+                    vy: (Math.random() - 0.5) * 12,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    size: 8 + Math.random() * 10,
+                    life: 1
+                });
+            }
+        }
+
+        function updateParticles() {
+            for(let i = particles.length - 1; i >= 0; i--) {
+                let p = particles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.life -= 0.02;
+                if(p.life <= 0) particles.splice(i, 1);
+            }
+        }
+
+        function drawParticles() {
+            particles.forEach(p => {
+                ctx.globalAlpha = p.life;
+                ctx.fillStyle = p.color;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                ctx.fill();
+            });
+            ctx.globalAlpha = 1.0;
+        }
+
+        /* ==========================================================================
+           10. LUKISAN VISUAL & GRAFIK (Canvas Render Engine)
+           ========================================================================== */
+        function drawBackground() {
+            // Langit
+            let gradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
+            gradient.addColorStop(0, '#70e1ff');
+            gradient.addColorStop(1, '#e0c3fc');
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Awan
+            clouds.forEach(cloud => {
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+                ctx.beginPath();
+                ctx.arc(cloud.x - cameraX * 0.2, cloud.y, cloud.size, 0, Math.PI * 2);
+                ctx.arc(cloud.x - cameraX * 0.2 + cloud.size * 0.5, cloud.y - cloud.size * 0.2, cloud.size * 0.7, 0, Math.PI * 2);
+                ctx.fill();
+
+                cloud.x += cloud.speed;
+                if (cloud.x - cameraX * 0.2 > canvas.width + 100) {
+                    cloud.x = cameraX * 0.2 - 100;
+                }
+            });
+        }
+
+        function drawTrack() {
+            const groundY = canvas.height - 120;
+            
+            // Platform Terapung (3D Round Effect)
+            ctx.fillStyle = '#55efc4';
+            ctx.shadowColor = '#00b894';
+            ctx.shadowOffsetY = 15;
+            ctx.beginPath();
+            ctx.roundRect(-cameraX - 100, groundY, 4000, 200, [30]);
+            ctx.fill();
+            ctx.shadowOffsetY = 0; // Reset Shadow
+
+            // Corak Platform
+            ctx.fillStyle = '#81ecec';
+            for(let i=0; i<4000; i+=120) {
+                ctx.fillRect(i - cameraX, groundY + 15, 60, 10);
+            }
+
+            // Hiasan
+            decorativeItems.forEach(item => {
+                ctx.font = '40px sans-serif';
+                ctx.fillText(item.type, item.x - cameraX, item.y);
+            });
+        }
+
+        function drawDoor(x) {
+            const groundY = canvas.height - 120;
+            const doorX = x - cameraX;
+
+            // Bingkai Pintu Matematik 3D Kartun
+            ctx.fillStyle = '#FF9F43';
+            ctx.shadowColor = '#E67E22';
+            ctx.shadowOffsetY = 8;
+            ctx.beginPath();
+            ctx.roundRect(doorX, groundY - 200, 120, 200, [20, 20, 0, 0]);
+            ctx.fill();
+            ctx.shadowOffsetY = 0;
+
+            // Bahagian Dalam Pintu
+            ctx.fillStyle = '#FECA57';
+            ctx.fillRect(doorX + 15, groundY - 185, 90, 185);
+
+            // Tanda Soalan Simbolik
+            ctx.fillStyle = '#EE5253';
+            ctx.font = 'bold 60px Fredoka, sans-serif';
+            ctx.fillText('❓', doorX + 33, groundY - 90);
+        }
+
+        function drawPlayer() {
+            const groundY = canvas.height - 120;
+            player.y = groundY - player.height + (player.state === 'jumping' ? player.vy : 0);
+
+            // Logik Lompatan Ringkas
+            if (player.state === 'jumping') {
+                player.vy += 0.5;
+                if (player.vy > 0 && player.y >= groundY - player.height) {
+                    player.state = 'running';
+                    player.vy = 0;
+                }
+            }
+
+            const screenX = player.x - cameraX;
+            const avatar = gameState.character === 'boy' ? '👦' : '👧';
+
+            ctx.save();
+            // Kesan Bouncing Larian
+            let bounceY = (player.state === 'running' && gameState.isRunning && !gameState.atDoor) 
+                          ? Math.sin(Date.now() * 0.01) * 8 : 0;
+
+            ctx.font = '85px sans-serif';
+            ctx.fillText(avatar, screenX, player.y + bounceY);
+            ctx.restore();
+        }
+
+        /* ==========================================================================
+           11. GELUNG PERMAINAN UTAMA (Game Loop)
+           ========================================================================== */
+        function gameLoop() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Pergerakan Watak Automatik
+            if (gameState.isRunning && !gameState.atDoor) {
+                player.x += 4;
+                gameState.distance += 4;
+                cameraX = player.x - 150;
+
+                // Tiba di Pintu Soalan (Setiap 600px Larian)
+                if (gameState.distance % 600 < 4 && gameState.distance > 100) {
+                    gameState.atDoor = true;
+                    generateQuestion();
+                }
+
+                // Tamat Tahap (Selepas 3 Soalan Dijawab)
+                if (gameState.correctAnswersInLevel >= 3) {
+                    finishLevel();
+                    return;
+                }
+            }
+
+            // Lukis Komponen Permainan
+            drawBackground();
+            drawTrack();
+
+            // Lukis Pintu-pintu di Hadapan
+            let doorPositions = [600, 1200, 1800];
+            doorPositions.forEach(pos => drawDoor(pos));
+
+            drawPlayer();
+            updateParticles();
+            drawParticles();
+
+            if (gameState.isRunning) {
+                requestAnimationFrame(gameLoop);
+            }
+        }
+
+        /* ==========================================================================
+           12. KEPUTUSAN & GAMIFIKASI (Badges & Rewards)
+           ========================================================================== */
+        function finishLevel() {
+            gameState.isRunning = false;
+            speakText("Tahniah! Anda telah berjaya menyelesaikan tahap ini!");
+
+            // Paparkan Badges Khas
+            let badgeHtml = '';
+            if (gameState.currentLevel === 1) badgeHtml = '<div class="badge-icon">🎖️</div><h3>Lencana "Juara Tambah" Dibuka!</h3>';
+            else if (gameState.currentLevel === 10) badgeHtml = '<div class="badge-icon">🚀</div><h3>Lencana "Pantas Mengira" Dibuka!</h3>';
+            else if (gameState.currentLevel === 30) badgeHtml = '<div class="badge-icon">👑</div><h3>Lencana "Bintang Matematik" Dibuka!</h3>';
+
+            document.getElementById('badgeDisplay').innerHTML = badgeHtml;
+            document.getElementById('winSummary').innerText = `⭐ Bintang: ${gameState.stars} | 🪙 Syiling: ${gameState.coins}`;
+            document.getElementById('winScreen').style.display = 'flex';
+        }
+
+        function nextLevel() {
+            if (gameState.currentLevel < 30) {
+                gameState.currentLevel += 1;
+            }
+            document.getElementById('winScreen').style.display = 'none';
+            startLevel();
+        }
+
+        function restartLevel() {
+            document.getElementById('winScreen').style.display = 'none';
+            document.getElementById('mathModal').classList.remove('active');
+            startLevel();
+        }
+
+        function showMenu() {
+            document.getElementById('winScreen').style.display = 'none';
+            document.getElementById('mathModal').classList.remove('active');
+            document.getElementById('startScreen').style.display = 'flex';
+            gameState.isRunning = false;
+        }
+    </script>
+</body>
+</html>
